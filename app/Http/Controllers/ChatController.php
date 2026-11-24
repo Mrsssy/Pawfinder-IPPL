@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Facility;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use App\Models\Facility;
 
 class ChatController extends Controller
 {
@@ -14,60 +15,76 @@ class ChatController extends Controller
 
     public function sendMessage(Request $request)
     {
-        $request->validate([
-            'message' => 'required|string',
-        ]);
+        $userMessage = trim($request->input('message'));
 
-        $userMessage = strtolower($request->message);
-
-        // 1. Cek Kata Kunci Klinik / Dokter / Sakit / Medis
-        if (str_contains($userMessage, 'klinik') || str_contains($userMessage, 'dokter') || str_contains($userMessage, 'vet') || str_contains($userMessage, 'sakit') || str_contains($userMessage, 'lesu')) {
-            $facilities = Facility::whereHas('category', function($q) {
-                $q->where('slug', 'klinik-hewan');
-            })->get();
-
-            $reply = "Berikut adalah daftar **Klinik & Dokter Hewan** di Balikpapan yang terdaftar di peta PawFinder:\n\n";
-            foreach ($facilities as $f) {
-                $reply .= "🏥 **{$f->name}**\n📍 Alamat: {$f->address}\n📞 Telp: {$f->phone}\n\n";
-            }
-            $reply .= "Kamu bisa melihat titik lokasi presisinya di menu **Peta Fasilitas**!";
-            
-            return response()->json(['success' => true, 'reply' => $reply]);
+        if (empty($userMessage)) {
+            return response()->json(['reply' => 'Silakan masukkan pertanyaan kamu.']);
         }
 
-        // 2. Cek Kata Kunci Petshop / Makanan / Pakan / Mawar
-        if (str_contains($userMessage, 'petshop') || str_contains($userMessage, 'pet shop') || str_contains($userMessage, 'makanan') || str_contains($userMessage, 'pakan') || str_contains($userMessage, 'kandang')) {
-            $facilities = Facility::whereHas('category', function($q) {
-                $q->where('slug', 'pet-shop');
-            })->get();
-
-            $reply = "Berikut adalah daftar **Petshop** di Balikpapan yang terdaftar di peta PawFinder:\n\n";
-            foreach ($facilities as $f) {
-                $reply .= "🛍️ **{$f->name}**\n📍 Alamat: {$f->address}\n📞 Telp: {$f->phone}\n\n";
-            }
-            $reply .= "Silakan cek lokasi lengkapnya melalui menu **Peta Fasilitas**!";
-
-            return response()->json(['success' => true, 'reply' => $reply]);
+        $apiKey = env('GEMINI_API_KEY');
+        if (!$apiKey) {
+            return response()->json(['reply' => 'API Key belum dipasang di .env']);
         }
 
-        // 3. Cek Kata Kunci Grooming / Mandi / Salon / Bulu
-        if (str_contains($userMessage, 'grooming') || str_contains($userMessage, 'mandi') || str_contains($userMessage, 'salon') || str_contains($userMessage, 'spa')) {
-            $facilities = Facility::whereHas('category', function($q) {
-                $q->where('slug', 'grooming');
-            })->get();
-
-            $reply = "Berikut adalah rekomendasi tempat **Grooming & Pet Spa** di Balikpapan yang ada di peta PawFinder:\n\n";
-            foreach ($facilities as $f) {
-                $reply .= "✂️ **{$f->name}**\n📍 Alamat: {$f->address}\n📞 Telp: {$f->phone}\n\n";
+        // Ambil konteks fasilitas Balikpapan dari database
+        $facilitiesContext = "";
+        $lowerMsg = strtolower($userMessage);
+        
+        if (str_contains($lowerMsg, 'rekomendasi') || str_contains($lowerMsg, 'klinik') || str_contains($lowerMsg, 'petshop') || str_contains($lowerMsg, 'grooming') || str_contains($lowerMsg, 'terdekat') || str_contains($lowerMsg, 'tempat')) {
+            $facilities = Facility::with('category')->get();
+            if ($facilities->count() > 0) {
+                $facilitiesContext = "\n\nBerikut data fasilitas pet care resmi di PawFinder Balikpapan:\n";
+                foreach ($facilities as $f) {
+                    $cat = $f->category ? $f->category->name : 'Fasilitas';
+                    $facilitiesContext .= "- {$f->name} ({$cat}), Alamat: {$f->address}, Telp: {$f->phone}\n";
+                }
             }
-            $reply .= "Buka menu **Peta Fasilitas** untuk petunjuk arah langsung ke lokasinya!";
-
-            return response()->json(['success' => true, 'reply' => $reply]);
         }
 
-        // Respon default jika kata kunci tidak cocok
-        $reply = "Halo! Aku **AI Paw Assistant** 🐾.\n\nSilakan tanyakan info fasilitas di Balikpapan dengan mengetik kata kunci seperti:\n- **'klinik'** / **'dokter'** untuk mencari penanganan medis.\n- **'petshop'** untuk mencari tempat jual pakan/aksesoris.\n- **'grooming'** / **'mandi'** untuk perawatan anabul.";
+        $systemPrompt = "Kamu adalah Paw Assistant, asisten AI ramah khusus perawatan hewan peliharaan dan rekomendasi tempat di Balikpapan. Jawab dengan ringkas, ramah, dan membantu." . $facilitiesContext;
 
-        return response()->json(['success' => true, 'reply' => $reply]);
+        // Daftar model Gemini asli (jika satu high demand, otomatis pindah ke model berikutnya)
+        $models = [
+            'gemini-3.8-flash-lite',
+            'gemini-3.8-flash',
+            'gemini-3.5-flash',
+            'gemini-3.8-pro',
+        ];
+
+        $lastError = '';
+
+        foreach ($models as $model) {
+            try {
+                $response = Http::withoutVerifying()
+                    ->timeout(20)
+                    ->withHeaders([
+                        'Content-Type' => 'application/json',
+                        'x-goog-api-key' => trim($apiKey),
+                    ])
+                    ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
+                        'contents' => [
+                            [
+                                'parts' => [
+                                    ['text' => $systemPrompt . "\n\nPertanyaan: " . $userMessage]
+                                ]
+                            ]
+                        ]
+                    ]);
+
+                if ($response->successful()) {
+                    $reply = $response->json('candidates.0.content.parts.0.text');
+                    if (!empty($reply)) {
+                        return response()->json(['reply' => $reply]);
+                    }
+                }
+
+                $lastError = $response->json('error.message') ?? 'HTTP ' . $response->status();
+
+            } catch (\Exception $e) {
+                $lastError = $e->getMessage();
+            }
+        }
+
+        return response()->json(['reply' => 'Semua server Gemini sedang sibuk sementara (' . $lastError . '). Coba klik kirim ulang beberapa detik lagi ya!']);
     }
 }

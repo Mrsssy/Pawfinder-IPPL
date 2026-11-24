@@ -16,12 +16,19 @@
         </a>
         <div class="hidden md:flex items-center gap-8 font-medium text-sm text-gray-600">
             <a href="/" class="text-emerald-700 font-bold border-b-2 border-emerald-600 pb-1">Beranda</a>
+            <a href="{{ route('articles.index') }}" class="hover:text-emerald-600 transition">Artikel</a>
             <a href="/map" class="hover:text-emerald-600 transition">Peta Fasilitas</a>
             <a href="/chat" class="hover:text-emerald-600 transition">AI Paw Assistant</a>
+            @auth
+                <a href="{{ route('profile.show') }}" class="hover:text-emerald-600 transition">Profil</a>
+            @endauth
         </div>
         <div class="flex items-center gap-3">
             @auth
-                <span class="text-sm font-semibold text-gray-700 mr-2">Halo, {{ Auth::user()->name }}</span>
+                <a href="{{ route('profile.show') }}" class="text-sm font-semibold text-gray-700 hover:text-emerald-700 bg-emerald-50/70 hover:bg-emerald-100 px-3.5 py-2 rounded-full transition flex items-center gap-2 mr-1" title="Lihat Profil Saya">
+                    <i class="fa-solid fa-circle-user text-emerald-600 text-base"></i>
+                    <span>Halo, {{ Auth::user()->name }}</span>
+                </a>
                 <form action="/logout" method="POST" class="inline">
                     @csrf
                     <button type="submit" class="text-sm font-semibold text-red-500 hover:text-red-600 border border-red-200 px-4 py-2 rounded-full transition">
@@ -98,13 +105,13 @@
             <p class="text-xs text-gray-500 leading-relaxed">Konsultasi perawatan dan gejala kesehatan hewan peliharaan berbasis AI cerdas.</p>
         </a>
 
-        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+        <a href="{{ route('articles.index') }}" class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition">
             <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl mb-4">
-                <i class="fa-solid fa-shield-halved"></i>
+                <i class="fa-solid fa-book-open"></i>
             </div>
-            <h3 class="font-bold text-gray-800 text-lg mb-1">Info Terpercaya</h3>
-            <p class="text-xs text-gray-500 leading-relaxed">Data fasilitas Balikpapan terverifikasi lengkap dengan nomor telepon & lokasi.</p>
-        </div>
+            <h3 class="font-bold text-gray-800 text-lg mb-1">Artikel & Tips</h3>
+            <p class="text-xs text-gray-500 leading-relaxed">Baca panduan kesehatan, makanan, dan tips perawatan hewan peliharaan.</p>
+        </a>
 
         <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
             <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-xl mb-4">

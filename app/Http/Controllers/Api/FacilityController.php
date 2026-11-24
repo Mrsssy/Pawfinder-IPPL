@@ -8,20 +8,21 @@ use Illuminate\Http\Request;
 
 class FacilityController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * Menampilkan halaman peta fasilitas (map view).
+     */
+    public function index()
     {
-        // Mulai query dengan mengambil relasi kategorinya
-        $query = Facility::with('category');
+        return view('map');
+    }
 
-        // Jika ada parameter ?category=slug-kategori di URL, filter datanya
-        if ($request->has('category')) {
-            $query->whereHas('category', function($q) use ($request) {
-                $q->where('slug', $request->category);
-            });
-        }
-
-        $facilities = $query->get();
-
+    /**
+     * Menyediakan data JSON untuk diambil oleh JavaScript di halaman peta.
+     */
+    public function getData()
+    {
+        $facilities = Facility::with('category')->get();
+        
         return response()->json([
             'success' => true,
             'message' => 'Daftar fasilitas berhasil dimuat',

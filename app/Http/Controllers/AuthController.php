@@ -2,46 +2,64 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    public function showLogin() {
-        return view('auth.login');
+    /**
+     * Menampilkan halaman login.
+     */
+    public function showLoginForm()
+    {
+        return view('auth.login'); // Sesuaikan dengan nama file view login kamu jika berbeda (misal: 'login')
     }
 
-    public function login(Request $request) {
+    /**
+     * Memproses autentikasi login.
+     */
+    public function login(Request $request)
+    {
         $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required'
+            'email' => ['required', 'email'],
+            'password' => ['required'],
         ]);
 
-        if (Auth::attempt($credentials, $request->remember)) {
+        if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
             return redirect()->intended('/map');
         }
 
-        return back()->withErrors(['email' => 'Email atau password salah.']);
+        return back()->withErrors([
+            'email' => 'Email atau password yang kamu masukkan salah.',
+        ])->onlyInput('email');
     }
 
-    public function showRegister() {
-        return view('auth.register');
+    /**
+     * Menampilkan halaman registrasi.
+     */
+    public function showRegisterForm()
+    {
+        return view('auth.register'); // Sesuaikan jika view register bernama 'register'
     }
 
-    public function register(Request $request) {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:6|confirmed',
+    /**
+     * Memproses pendaftaran user baru.
+     */
+    public function register(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'password' => ['required', 'string', 'min:6'],
         ]);
 
         $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
         ]);
 
         Auth::login($user);
@@ -49,10 +67,16 @@ class AuthController extends Controller
         return redirect('/map');
     }
 
-    public function logout(Request $request) {
+    /**
+     * Memproses logout pengguna.
+     */
+    public function logout(Request $request)
+    {
         Auth::logout();
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect('/');
     }
 }
