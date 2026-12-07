@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lupa Password - PawFinder</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-white text-slate-800 antialiased">
     <div class="grid min-h-screen grid-cols-1 lg:grid-cols-2">
@@ -17,26 +17,25 @@
 
                 <h1 class="text-3xl font-bold text-slate-900">Lupa Password</h1>
                 <p class="mt-2 text-sm text-slate-500">
-                    Masukkan email akun Anda. Kami akan mengirimkan link reset password ke Gmail Anda.
+                    Masukkan email akun yang terdaftar untuk membuat link reset password.
                 </p>
 
                 @if (session('status'))
                     <div class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
                         <p class="font-medium">{{ session('status') }}</p>
                         <p class="mt-1 text-xs text-emerald-800">
-                            Cek kotak masuk atau folder Spam pada email
-                            <span class="font-semibold">{{ session('sent_email') }}</span>.
+                            Akun: <span class="font-semibold">{{ session('sent_email') }}</span>
                         </p>
-                        <div class="mt-3">
-                            <a
-                                href="https://mail.google.com/mail/u/0/#inbox"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="inline-flex items-center gap-2 rounded-lg bg-[#0b6e4f] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#095940]"
-                            >
-                                Buka Gmail Sekarang →
-                            </a>
-                        </div>
+                        @if (session('reset_url'))
+                            <div class="mt-3">
+                                <a
+                                    href="{{ session('reset_url') }}"
+                                    class="inline-flex items-center gap-2 rounded-lg bg-[#0b6e4f] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#095940]"
+                                >
+                                    Buka Halaman Reset Password →
+                                </a>
+                            </div>
+                        @endif
                     </div>
                 @endif
 
@@ -45,7 +44,7 @@
 
                     <div>
                         <label for="email" class="block text-sm font-medium text-slate-700">
-                            Email
+                            Email Akun
                         </label>
                         <input
                             id="email"
@@ -54,7 +53,7 @@
                             value="{{ old('email', session('sent_email')) }}"
                             required
                             autofocus
-                            placeholder="nama@email.com"
+                            placeholder="email.user@contoh.com"
                             class="mt-2 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#0b6e4f] focus:outline-none focus:ring-2 focus:ring-[#0b6e4f]/20"
                         >
                         @error('email')
@@ -66,7 +65,7 @@
                         type="submit"
                         class="w-full rounded-xl bg-[#0b6e4f] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#095940]"
                     >
-                        Kirim Link Reset ke Email
+                        Buat Link Reset Password
                     </button>
                 </form>
 

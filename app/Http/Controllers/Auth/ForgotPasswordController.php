@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -20,24 +21,26 @@ class ForgotPasswordController extends Controller
     public function sendResetLinkEmail(Request $request)
     {
         $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'email', 'exists:users,email'],
         ], [
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format alamat email belum valid.',
+            'email.exists' => 'Email belum terdaftar di sistem PawFinder.',
         ]);
 
-        $status = Password::sendResetLink($request->only('email'));
+        $user = User::where('email', $request->email)->first();
+        $token = Password::broker()->createToken($user);
 
-        if ($status === Password::RESET_LINK_SENT) {
-            return back()->with([
-                'status' => 'Link reset password telah dikirim ke email Anda.',
-                'sent_email' => $request->email,
-            ]);
-        }
+        $resetUrl = route('password.reset', [
+            'token' => $token,
+            'email' => $user->email,
+        ]);
 
-        return back()
-            ->withInput($request->only('email'))
-            ->withErrors(['email' => __($status)]);
+        return back()->with([
+            'status' => 'Link reset password berhasil dibuat untuk akun tersebut.',
+            'sent_email' => $user->email,
+            'reset_url' => $resetUrl,
+        ]);
     }
 
     public function showResetForm(Request $request, string $token)
@@ -75,7 +78,7 @@ class ForgotPasswordController extends Controller
         );
 
         if ($status === Password::PASSWORD_RESET) {
-            return redirect()->route('login')->with('status', 'Password berhasil diperbarui. Silakan login kembali.');
+            return redirect()->route('login')->with('status', 'Password berhasil diperbarui. Silakan masuk kembali.');
         }
 
         return back()
