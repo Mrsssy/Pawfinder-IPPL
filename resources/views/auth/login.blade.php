@@ -3,70 +3,116 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk - PawFinder</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>Masuk Akun - PawFinder</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-slate-800 flex items-center justify-center min-h-screen p-4">
+<body class="min-h-screen bg-white text-slate-800 antialiased">
+    <div class="grid min-h-screen grid-cols-1 lg:grid-cols-2">
+        {{-- Kolom Kiri: Form Login --}}
+        <div class="flex flex-col justify-center bg-white px-6 py-12 sm:px-12 lg:px-20">
+            <div class="mx-auto w-full max-w-md">
+                <a href="{{ url('/') }}" class="mb-8 inline-flex items-center gap-2 text-2xl font-bold tracking-tight text-[#0b6e4f]">
+                    <span>🐾</span>
+                    <span>PawFinder</span>
+                </a>
 
-    <div class="bg-white rounded-3xl shadow-2xl overflow-hidden w-full max-w-4xl grid grid-cols-1 md:grid-cols-2">
-        <!-- FORM KIRI -->
-        <div class="p-8 md:p-12 flex flex-col justify-center">
-            <a href="/" class="flex items-center gap-2 text-emerald-700 font-extrabold text-xl mb-8">
-                <i class="fa-solid fa-paw text-2xl"></i> PawFinder
-            </a>
+                <h1 class="text-3xl font-bold text-slate-900">Selamat Datang Kembali</h1>
+                <p class="mt-2 text-sm text-slate-500">
+                    Silakan masukkan akun Anda untuk melanjutkan
+                </p>
 
-            <h2 class="text-2xl font-bold text-gray-800 mb-1">Selamat Datang Kembali</h2>
-            <p class="text-xs text-gray-400 mb-6">Silakan masukkan akun Anda untuk melanjutkan</p>
+                @if (session('status'))
+                    <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                        {{ session('status') }}
+                    </div>
+                @endif
 
-            @if($errors->any())
-                <div class="bg-red-50 text-red-600 text-xs p-3 rounded-lg mb-4">
-                    {{ $errors->first() }}
-                </div>
-            @endif
+                <form method="POST" action="{{ url('/login') }}" class="mt-6 space-y-5">
+                    @csrf
 
-            <form action="/login" method="POST" class="space-y-4">
-                @csrf
-                <div>
-                    <label class="text-xs font-semibold text-gray-600 block mb-1">Email</label>
-                    <input type="email" name="email" required placeholder="nama@email.com" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emerald-500">
-                </div>
-                <div>
-                    <label class="text-xs font-semibold text-gray-600 block mb-1">Password</label>
-                    <input type="password" name="password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emerald-500">
-                </div>
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-slate-700">
+                            Email
+                        </label>
+                        <input
+                            id="email"
+                            type="email"
+                            name="email"
+                            value="{{ old('email') }}"
+                            required
+                            autofocus
+                            placeholder="nama@email.com"
+                            class="mt-2 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#0b6e4f] focus:outline-none focus:ring-2 focus:ring-[#0b6e4f]/20"
+                        >
+                        @error('email')
+                            <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <div class="flex items-center justify-between text-xs py-1">
-                    <label class="flex items-center text-gray-500">
-                        <input type="checkbox" name="remember" class="mr-2 rounded text-emerald-600"> Ingat saya
-                    </label>
-                    <a href="#" class="text-emerald-600 hover:underline">Lupa Password?</a>
-                </div>
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-slate-700">
+                            Password
+                        </label>
+                        <input
+                            id="password"
+                            type="password"
+                            name="password"
+                            required
+                            placeholder="••••••••"
+                            class="mt-2 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#0b6e4f] focus:outline-none focus:ring-2 focus:ring-[#0b6e4f]/20"
+                        >
+                        @error('password')
+                            <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-3 rounded-xl text-sm transition shadow-md">
-                    Masuk Akun
-                </button>
-            </form>
+                    <div class="flex items-center justify-between text-sm">
+                        <label class="inline-flex cursor-pointer items-center gap-2 text-slate-600">
+                            <input
+                                type="checkbox"
+                                name="remember"
+                                class="h-4 w-4 rounded border-slate-300 text-[#0b6e4f] focus:ring-[#0b6e4f]"
+                            >
+                            <span>Ingat saya</span>
+                        </label>
 
-            <p class="text-xs text-center text-gray-500 mt-6">
-                Belum punya akun? <a href="/register" class="text-emerald-600 font-semibold hover:underline">Daftar sekarang</a>
-            </p>
+                        <a
+                            href="{{ route('password.request') }}"
+                            class="relative z-10 font-medium text-[#0b6e4f] hover:underline"
+                        >
+                            Lupa Password?
+                        </a>
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="w-full rounded-xl bg-[#0b6e4f] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#095940]"
+                    >
+                        Masuk Akun
+                    </button>
+                </form>
+
+                <p class="mt-8 text-center text-sm text-slate-500">
+                    Belum punya akun?
+                    <a href="{{ url('/register') }}" class="font-semibold text-[#0b6e4f] hover:underline">
+                        Daftar sekarang
+                    </a>
+                </p>
+            </div>
         </div>
 
-        <!-- ILUSTRASI KANAN -->
-        <div class="bg-[#8b9b87] p-8 md:p-12 flex flex-col justify-between text-white relative hidden md:flex">
-            <div>
-                <i class="fa-solid fa-quote-left text-3xl opacity-30 mb-4 block"></i>
-                <h3 class="text-2xl font-bold mb-2">We Love The Pet Like You Love The Pet</h3>
-                <p class="text-xs text-emerald-100 leading-relaxed opacity-80">
+        {{-- Kolom Kanan: Panel Visual PawFinder --}}
+        <div class="hidden flex-col justify-center bg-[#879884] px-12 py-12 text-white lg:flex xl:px-16">
+            <div class="mx-auto w-full max-w-lg">
+                <div class="text-5xl font-serif leading-none text-white/60">“</div>
+                <h2 class="mt-2 text-4xl font-bold leading-tight tracking-tight text-white">
+                    We Love The Pet Like You Love The Pet
+                </h2>
+                <p class="mt-4 text-base leading-relaxed text-white/90">
                     Temukan klinik terbaik, grooming terpercaya, dan konsultasi kesehatan hewan peliharaan bersama PawFinder.
                 </p>
             </div>
-            <div class="mt-8 flex justify-center">
-                <img src="https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?q=80&w=600&auto=format&fit=crop" alt="Cat Illustration" class="rounded-2xl shadow-lg h-60 object-cover">
-            </div>
         </div>
     </div>
-
 </body>
 </html>
